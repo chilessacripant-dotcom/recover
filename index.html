@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BTC Wallet RECOVER</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #05060a;
+      --orange: #f7931a;
+      --orange-dim: #b86b10;
+      --orange-glow: rgba(247, 147, 26, 0.18);
+      --green: #39ff8a;
+      --text: #c8cfe0;
+      --text-dim: #52576b;
+      --border: rgba(247, 147, 26, 0.2);
+      --card: rgba(13, 16, 26, 0.9);
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: 'Rajdhani', sans-serif;
+      color: var(--text);
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(247,147,26,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(247,147,26,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none; z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: -20%; left: 50%; transform: translateX(-50%);
+      width: 800px; height: 500px;
+      background: radial-gradient(ellipse, rgba(247,147,26,0.07) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+
+    .scanlines {
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 2px,
+        rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px
+      );
+      pointer-events: none; z-index: 100;
+    }
+
+.copy-btn {
+  background: transparent;
+  border: 1px solid var(--green);
+  color: var(--green);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.copy-btn:hover {
+  background: var(--green);
+  color: #000;
+  box-shadow: 0 0 10px rgba(57,255,138,0.5);
+}
+
+    .wrapper {
+      position: relative; z-index: 1;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 20px;
+    }
+
+.fake-addr {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 1.2rem; /* збільшення */
+  color: #f7931a;
+  padding: 2px 6px;
+  border: 1px solid rgba(247,147,26,0.3);
+  margin-right: 6px;
+  display: inline-block;
+
+  /* glow ефект */
+  box-shadow: 0 0 10px rgba(247,147,26,0.2);
+}
+
+    /* HEADER */
+    .header {
+      text-align: center;
+      margin-bottom: 16px;
+      animation: fadeDown 0.8s ease both;
+    }
+
+    .btc-icon {
+      font-size: 32px; line-height: 1;
+      margin-bottom: 3px; display: block;
+      filter: drop-shadow(0 0 14px var(--orange));
+      animation: pulse-glow 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { filter: drop-shadow(0 0 10px var(--orange)); }
+      50%       { filter: drop-shadow(0 0 26px var(--orange)) drop-shadow(0 0 48px rgba(247,147,26,0.4)); }
+    }
+
+    .header h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(1.7rem, 3.8vw, 2.6rem);
+      letter-spacing: 0.14em; color: #fff;
+      text-shadow: 0 0 30px rgba(247,147,26,0.5);
+    }
+
+    .header p {
+      font-size: 0.68rem; letter-spacing: 0.28em;
+      color: var(--text-dim); text-transform: uppercase; margin-top: 2px;
+    }
+
+    /* INPUT CARD */
+    .input-card {
+      width: 100%; max-width: 680px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 16px 22px;
+      position: relative;
+      animation: fadeDown 0.9s 0.1s ease both;
+      box-shadow: 0 0 50px rgba(247,147,26,0.05), inset 0 1px 0 rgba(255,255,255,0.04);
+      margin-bottom: 12px;
+    }
+
+    .input-card::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; width: 50px; height: 2px;
+      background: var(--orange);
+    }
+
+    .input-label {
+      font-size: 0.64rem; letter-spacing: 0.3em;
+      color: var(--orange); text-transform: uppercase;
+      margin-bottom: 7px; display: block;
+    }
+
+    .input-row { display: flex; gap: 10px; }
+
+    .addr-input {
+      flex: 1;
+      background: rgba(5,6,10,0.8);
+      border: 1px solid rgba(247,147,26,0.25);
+      border-radius: 2px; padding: 10px 14px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.8rem; color: var(--text);
+      outline: none; letter-spacing: 0.04em;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .addr-input::placeholder { color: var(--text-dim); }
+
+    .addr-input:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px var(--orange-glow);
+    }
+
+    .check-btn {
+      background: var(--orange); color: #000;
+      border: none; border-radius: 2px;
+      padding: 10px 22px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1rem; letter-spacing: 0.12em;
+      cursor: pointer; white-space: nowrap;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.2s;
+    }
+
+    .check-btn:hover { background: #ffa733; box-shadow: 0 0 22px rgba(247,147,26,0.5); }
+    .check-btn:active { transform: scale(0.97); }
+    .check-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+
+    /* LOADER */
+    .loader-wrap {
+      width: 100%; max-width: 680px;
+      display: none; flex-direction: column;
+      align-items: center; gap: 16px;
+      padding: 28px 0;
+      animation: fadeIn 0.4s ease both;
+    }
+
+    .loader-wrap.active { display: flex; }
+
+/* SEED PHRASE SCANNING — з червоними рамками на початку */
+.loader-animation {
+  width: 340px;
+  max-width: 92%;
+  margin: 0 auto 25px;
+  text-align: center;
+}
+
+.seed-recovery {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 15.5px;
+  line-height: 1.8;
+  color: var(--text);
+  text-align: center;
+}
+
+.seed-word {
+  display: inline-block;
+  padding: 6px 12px;
+  margin: 5px 6px;
+  background: rgba(13, 16, 26, 0.9);
+  border: 1px solid #ff4444;           /* червоні рамки на початку */
+  border-radius: 4px;
+  min-width: 92px;
+  opacity: 0.65;
+  transition: all 0.45s ease;
+  position: relative;
+  color: #ff6666;                      /* червоний текст на початку */
+}
+
+.seed-word.active {
+  border-color: var(--green);
+  color: var(--green);
+  box-shadow: 0 0 20px rgba(57,255,138,0.6);
+  transform: scale(1.04);
+  opacity: 1;
+}
+
+.seed-word .number {
+  position: absolute;
+  top: -11px;
+  left: 8px;
+  font-size: 10px;
+  color: #ffffff;;
+  background: var(--bg);
+  padding: 0 5px;
+  border-radius: 2px;
+}
+
+.seed-word .content {
+  min-width: 60px;
+  display: inline-block;
+  text-align: center;
+}
+
+.recovery-status {
+  margin-top: 20px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 16.5px;
+  letter-spacing: 3.5px;
+  color: var(--green);
+  text-shadow: 0 0 16px var(--green);
+}
+
+
+
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loader-dots { display: flex; gap: 8px; }
+
+    .loader-dots span {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--orange);
+      animation: dot-bounce 1.2s ease-in-out infinite;
+    }
+
+    .loader-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loader-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes dot-bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.3; }
+      40%            { transform: translateY(-8px); opacity: 1; }
+    }
+
+    .loader-progress-track {
+      width: 220px; height: 2px;
+      background: rgba(247,147,26,0.12);
+      border-radius: 2px; overflow: hidden;
+    }
+
+    .loader-progress-bar {
+      height: 100%; background: var(--orange);
+      width: 0%; transition: width 0.08s linear;
+      box-shadow: 0 0 8px var(--orange);
+    }
+
+    .loader-text {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.99rem; letter-spacing: 0.28em;
+      color: var(--text-dim); text-transform: uppercase;
+    }
+
+    /* RESULT PANEL */
+    .result-panel {
+      width: 100%; max-width: 680px;
+      display: none; flex-direction: column;
+      gap: 9px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .result-panel.active { display: flex; }
+
+    .updated-banner {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 0 2px 4px;
+    }
+
+    .updated-status {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(1.3rem, 3.2vw, 1.9rem);
+      letter-spacing: 0.16em; color: var(--green);
+      text-shadow: 0 0 20px rgba(57,255,138,0.45);
+      animation: glitch-in 0.5s ease both;
+    }
+
+    .updated-time-small {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.66rem; color: var(--text-dim); letter-spacing: 0.12em;
+    }
+
+    @keyframes glitch-in {
+      0%   { opacity: 0; transform: translateY(6px) skewX(-3deg); }
+      60%  { opacity: 1; transform: translateY(-1px) skewX(1deg); }
+      100% { transform: none; opacity: 1; }
+    }
+
+    .addr-bar {
+      background: rgba(5,6,10,0.7);
+      border: 1px solid rgba(247,147,26,0.1);
+      border-radius: 2px; padding: 9px 14px;
+      display: flex; align-items: center; gap: 12px;
+    }
+
+.addr-bar-label {
+  font-size: 0.7rem;          /* трохи більший */
+  font-weight: 700;           /* жирний */
+  color: var(--green);        /* зелений (у тебе вже є змінна) */
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+    .addr-bar-value {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.72rem; color: var(--orange-dim);
+      word-break: break-all; letter-spacing: 0.03em;
+    }
+
+.data-row {
+  display: flex;
+  flex-direction: column;
+}
+
+    .balance-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 36px 36px 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .balance-card::before {
+      content: '';
+      position: absolute;
+      top: 0; right: 0;
+      width: 120px; height: 120px;
+      background: radial-gradient(circle, rgba(247,147,26,0.09) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .balance-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 100%; height: 1px;
+      background: linear-gradient(90deg, var(--orange), transparent);
+    }
+
+    .section-title {
+      font-size: 1rem; letter-spacing: 0.28em;
+      color: var(--text-dim); text-transform: uppercase; margin-bottom: 7px;
+    }
+
+    .balance-btc { display: flex; align-items: baseline; gap: 9px; margin-bottom: 3px; }
+
+    .balance-amount {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 6rem;
+      color: var(--orange); letter-spacing: 0.04em; line-height: 1;
+      text-shadow: 0 0 36px rgba(247,147,26,0.35);
+    }
+
+    .balance-currency {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.1rem; color: var(--orange-dim); letter-spacing: 0.1em;
+    }
+
+    .balance-usd {
+      font-size: 2rem; color: var(--text-dim); font-weight: 300; letter-spacing: 0.06em;
+    }
+
+    .info-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 7px; flex: 1;
+    }
+
+    .info-item {
+      background: rgba(5,6,10,0.7);
+      border: 1px solid rgba(247,147,26,0.1);
+      border-radius: 2px; padding: 10px 12px;
+      position: relative; overflow: hidden;
+    }
+
+    .info-item::before {
+      content: ''; position: absolute;
+      left: 0; top: 0; bottom: 0; width: 2px;
+      background: var(--orange); opacity: 0.4;
+    }
+
+    .info-item-label {
+      font-size: 0.9rem; letter-spacing: 0.24em;
+      color: var(--text-dim); text-transform: uppercase; margin-bottom: 4px;
+    }
+
+    .info-item-value {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.82rem; color: var(--text); letter-spacing: 0.03em;
+    }
+
+    .info-item-value.placeholder {
+      color: var(--text-dim); font-size: 0.74rem; font-style: italic;
+    }
+
+    /* ERROR */
+    .error-box {
+      width: 100%; max-width: 680px; display: none;
+      background: rgba(255,60,60,0.07);
+      border: 1px solid rgba(255,60,60,0.3);
+      border-radius: 2px; padding: 12px 18px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.78rem; color: #ff6b6b; letter-spacing: 0.06em;
+      animation: fadeIn 0.3s ease both;
+    }
+
+    .error-box.active { display: block; }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-14px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; } to { opacity: 1; }
+    }
+
+    .count-anim {
+      display: inline-block;
+      animation: count-in 0.7s cubic-bezier(0.22,1,0.36,1) both;
+    }
+
+    @keyframes count-in {
+      from { transform: translateY(12px); opacity: 0; }
+      to   { transform: none; opacity: 1; }
+    }
+
+    @media (max-width: 520px) {
+      .input-row { flex-direction: column; }
+      .data-row   { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<div class="scanlines"></div>
+
+<div class="wrapper">
+
+  <div class="header">
+    <span class="btc-icon">₿</span>
+    <h1>BTC WALLET RECOVER</h1>
+    <p>SHA-256 / Seed / PrivKEY Recover</p>
+  </div>
+
+  <div class="input-card">
+    <span class="input-label">// Bitcoin Address</span>
+    <div class="input-row">
+      <input
+        class="addr-input" id="addrInput" type="text"
+        placeholder="bc1q... або 1A1z... або 3J98t..."
+        autocomplete="off" spellcheck="false"
+      />
+      <button class="check-btn" id="checkBtn" onclick="checkBalance()">RECOVER SEED</button>
+    </div>
+  </div>
+
+  <div class="loader-wrap" id="loader">
+<div class="loader-animation">
+  <div class="seed-recovery" id="seedRecovery"></div>
+  <div class="recovery-status" id="recoveryStatus">AI INJECTION...</div>
+</div>
+
+    <div class="loader-progress-track">
+      <div class="loader-progress-bar" id="progressBar"></div>
+    </div>
+    <div class="loader-text" id="loaderText">GETTING SEED PHRASE...</div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="result-panel" id="resultPanel">
+
+    <div class="updated-banner">
+      <div class="updated-status">✓ SEED PHRASE RECOVERED</div>
+      <div class="updated-time-small" id="updatedAt">—</div>
+    </div>
+
+<div class="addr-bar">
+  <div class="addr-bar-label">seed</div>
+  <div class="addr-bar-value" id="displayAddr">—</div>
+  <button class="copy-btn" onclick="copyAddresses()">COPY</button>
+</div>
+
+    <div class="data-row">
+      <div class="balance-card">
+        <div class="section-title">// AVAILABLE BALANCE</div>
+        <div class="balance-btc">
+          <div class="balance-amount" id="balanceBTC">0.00000000</div>
+          <div class="balance-currency">BTC</div>
+        </div>
+        <div class="balance-usd" id="balanceUSD">≈ $0.00 USD</div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-item-label">// Received</div>
+          <div class="info-item-value" id="totalReceived">—</div>
+        </div>
+        <div class="info-item">
+          <div class="info-item-label">// Sent</div>
+          <div class="info-item-value" id="totalSent">—</div>
+        </div>
+        <div class="info-item">
+          <div class="info-item-label">// Tx. Count</div>
+          <div class="info-item-value" id="txCount">—</div>
+        </div>
+        <div class="info-item">
+          <div class="info-item-label">// Last Activity</div>
+          <div class="info-item-value placeholder" id="lastActivity">soon...</div>
+        </div>
+        <div class="info-item">
+          <div class="info-item-label">// SHA / 256</div>
+          <div class="info-item-value placeholder">decoded ✅</div>
+        </div>
+        <div class="info-item">
+          <div class="info-item-label">// private key</div>
+          <div class="info-item-value placeholder">decoded ✅</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ╔══════════════════════════════════════════════════════╗
+  // ║  НАЛАШТУВАННЯ АНІМАЦІЇ                               ║
+  // ║  Змініть це число — скільки секунд крутиться лоадер  ║
+  // ╚══════════════════════════════════════════════════════╝
+  const LOADER_DURATION_SECONDS = 10;
+
+  // ─── internals ──────────────────────────────────────────
+  let btcPrice = null;
+
+let currentAddresses = [];
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function getRandomLines() {
+  const res = await fetch('data.txt');
+  const text = await res.text();
+
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+
+  const shuffled = lines.sort(() => 0.5 - Math.random());
+
+  return shuffled.slice(0, 12);
+}
+
+function copyAddresses() {
+  if (!currentAddresses.length) return;
+
+  const text = currentAddresses.join(' ');
+  navigator.clipboard.writeText(text);
+
+  // фідбек
+  const btn = document.querySelector('.copy-btn');
+  btn.textContent = 'COPIED!';
+  setTimeout(() => btn.textContent = 'COPY', 1500);
+}
+
+  async function getBtcPrice() {
+    try {
+      const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
+      btcPrice = (await r.json()).bitcoin?.usd;
+    } catch {}
+  }
+
+  const satToBtc = sat => (sat / 1e8).toFixed(8);
+
+function showLoader() {
+  document.getElementById('loader').classList.add('active');
+  document.getElementById('resultPanel').classList.remove('active');
+  document.getElementById('errorBox').classList.remove('active');
+  document.getElementById('progressBar').style.width = '0%';
+  document.getElementById('loaderText').textContent = 'Ініціалізація...';
+
+  // Запускаємо анімацію сід-фрази
+  animateSeedRecovery();
+}
+
+  function hideLoader() {
+    document.getElementById('loader').classList.remove('active');
+  }
+
+  function showError(msg) {
+    hideLoader();
+    const box = document.getElementById('errorBox');
+    box.textContent = '⚠ ' + msg;
+    box.classList.add('active');
+  }
+
+  function animNum(el, val) {
+    el.innerHTML = `<span class="count-anim">${val}</span>`;
+  }
+
+  async function runProgress(messages) {
+    const bar   = document.getElementById('progressBar');
+    const label = document.getElementById('loaderText');
+    const total = LOADER_DURATION_SECONDS * 1000;
+    const tick  = 50;
+    const steps = total / tick;
+
+    for (let i = 0; i < steps; i++) {
+      await sleep(tick);
+      bar.style.width = ((i + 1) / steps * 100) + '%';
+      const idx = Math.min(Math.floor((i / steps) * messages.length), messages.length - 1);
+      label.textContent = messages[idx];
+    }
+  }
+
+  async function checkBalance() {
+    const addr = document.getElementById('addrInput').value.trim();
+    if (!addr) { showError('Введіть Bitcoin-адресу.'); return; }
+
+    const btn = document.getElementById('checkBtn');
+    btn.disabled = true;
+    showLoader();
+
+    try {
+      const msgs = [
+        'GETTING SEED PHRASE...',
+      ];
+
+      const [, data] = await Promise.all([
+        runProgress(msgs),
+        (async () => {
+          await getBtcPrice();
+          const res = await fetch(`https://blockchain.info/rawaddr/${addr}?limit=1&cors=true`);
+          if (!res.ok) {
+            if (res.status === 400 || res.status === 422) throw new Error('This in not a BTC-address.');
+            if (res.status === 404) throw new Error('Address not found in blockchain.');
+            throw new Error('Помилка API: ' + res.status);
+          }
+          return res.json();
+        })(),
+      ]);
+
+      hideLoader();
+      renderResult(addr, data);
+    } catch (e) {
+      showError(e.message || 'Не вдалося отримати дані.');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+async function renderResult(addr, data) {
+    const btc  = satToBtc(data.final_balance);
+    const recv = satToBtc(data.total_received);
+    const sent = satToBtc(data.total_sent);
+
+    // Обчислюємо баланс у доларах для перевірки
+    const balanceUSD = btcPrice ? parseFloat(btc) * btcPrice : 0;
+
+    // === БЛОКУЄМО, якщо баланс > 3000 USD ===
+    if (balanceUSD > 3000) {
+        hideLoader();
+        
+        const errorBox = document.getElementById('errorBox');
+        errorBox.innerHTML = `
+            ⚠ <strong>ERROR</strong><br>
+            <span style="font-size:0.75rem; opacity:0.8;">
+                ACCESS DENIED. Recovery allowed only for wallets under $3,000.
+            </span>
+        `;
+        errorBox.classList.add('active');
+        
+        // Очищаємо поле вводу
+        document.getElementById('addrInput').value = '';
+        return;
+    }
+
+    // === Якщо баланс ≤ 3000 — показуємо результат ===
+    const usdStr = btcPrice
+      ? '≈ $' + balanceUSD.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' USD'
+      : 'The price is not available';
+
+    let lastAct = '—';
+    if (data.txs?.[0]?.time) {
+      lastAct = new Date(data.txs[0].time * 1000)
+        .toLocaleDateString('en-US', { 
+          day: '2-digit', 
+          month: 'short', 
+          year: 'numeric' 
+        });
+    }
+
+    const timeStr = new Date().toLocaleTimeString('uk-UA', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+
+    document.getElementById('updatedAt').textContent = timeStr;
+
+    const randomLines = await getRandomLines();
+    currentAddresses = randomLines;
+    document.getElementById('displayAddr').innerHTML =
+      randomLines.map(line => `<span class="fake-addr">${line}</span>`).join(' ');
+
+    animNum(document.getElementById('balanceBTC'), btc);
+    animNum(document.getElementById('balanceUSD'), usdStr);
+    animNum(document.getElementById('totalReceived'), recv + ' BTC');
+    animNum(document.getElementById('totalSent'), sent + ' BTC');
+    animNum(document.getElementById('txCount'), data.n_tx.toLocaleString('uk-UA'));
+
+    const laEl = document.getElementById('lastActivity');
+    laEl.textContent = lastAct;
+    laEl.classList.remove('placeholder');
+
+    document.getElementById('resultPanel').classList.add('active');
+}
+
+
+// Анімація сканування сід-фрази — керування часом у секундах
+async function animateSeedRecovery() {
+  const container = document.getElementById('seedRecovery');
+  container.innerHTML = '';
+
+  const totalDuration = 10;      // ← Загальна тривалість анімації (в секундах)
+  const foundDelay     = 0.05;   // ← Через скільки секунд після активації рамки з'являється "FOUND"
+
+  // Автоматичний розрахунок затримки між словами
+  const delayBetweenWords = (totalDuration * 1000) / 12;
+
+  for (let i = 1; i <= 12; i++) {
+    const wordEl = document.createElement('div');
+    wordEl.className = 'seed-word';
+    
+    wordEl.innerHTML = `
+      <span class="number">${String(i).padStart(2, '0')}</span>
+      <span class="content">•••••••</span>
+    `;
+
+    container.appendChild(wordEl);
+
+    // Активація рамки (червона → зелена)
+    setTimeout(() => {
+      wordEl.classList.add('active');
+      
+      // Поява слова "FOUND"
+      setTimeout(() => {
+        wordEl.querySelector('.content').innerHTML = 
+          `<span style="color:#39ff8a; font-weight:500;">FOUND</span>`;
+      }, foundDelay * 1000);     // переводимо секунди в мілісекунди
+
+    }, delayBetweenWords * i);
+  }
+}
+
+
+  document.getElementById('addrInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') checkBalance();
+  });
+</script>
+</body>
+</html>
